@@ -11,6 +11,11 @@ export async function requireSubscription(
   res: Response,
   next: NextFunction
 ): Promise<void> {
+  // TEMP: disable subscription requirement — restore by removing this early next()
+  next();
+  return;
+
+  /* TEMP: original requireSubscription logic (disabled)
   const user = req.user;
   if (!user) {
     res.status(401).json({ success: false, error: 'Authentication required' });
@@ -31,4 +36,5 @@ export async function requireSubscription(
     console.error('requireSubscription error:', err);
     res.status(500).json({ success: false, error: 'Failed to verify subscription' });
   }
+  */
 }
