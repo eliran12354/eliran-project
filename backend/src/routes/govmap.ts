@@ -4,7 +4,9 @@ import {
   getEntitiesByPointController,
   getDealsByPointController,
   getLayersByPointController,
-  geocodeAddressController
+  geocodeAddressController,
+  autocompleteController,
+  entitiesByPointRawController,
 } from '../controllers/govmapController.js';
 
 const router = Router();
@@ -14,6 +16,12 @@ router.get('/search', searchParcelController);
 
 // GET /api/govmap/geocode - Geocode address using GovMap search API
 router.get('/geocode', geocodeAddressController);
+
+// POST /api/govmap/autocomplete - Proxy GovMap autocomplete (avoids browser CORS)
+router.post('/autocomplete', autocompleteController);
+
+// POST /api/govmap/entities-by-point-raw - Proxy entitiesByPoint (Web Mercator body)
+router.post('/entities-by-point-raw', entitiesByPointRawController);
 
 // POST /api/govmap/entities-by-point - Get entities from GovMap by point
 router.post('/entities-by-point', getEntitiesByPointController);

@@ -407,6 +407,68 @@ export async function searchParcelByGushHelka(
   }
 }
 
+function govMapBrowserLikeHeaders(): Record<string, string> {
+  const traceId = randomHexId();
+  const userId = randomHexId();
+  return {
+    'Content-Type': 'application/json',
+    Accept: 'application/json, text/plain, */*',
+    Referer: 'https://www.govmap.gov.il/',
+    Origin: 'https://www.govmap.gov.il',
+    'x-trace-id': traceId,
+    'x-user-id': userId,
+  };
+}
+
+/**
+ * Proxy GovMap search-service/autocomplete (server-side avoids browser CORS/WAF).
+ */
+export async function govMapAutocomplete(
+  searchText: string,
+  maxResults = 12
+): Promise<unknown> {
+  const response = await fetch('https://www.govmap.gov.il/api/search-service/autocomplete', {
+    method: 'POST',
+    headers: govMapBrowserLikeHeaders(),
+    body: JSON.stringify({
+      searchText,
+      language: 'he',
+      isAccurate: false,
+      maxResults,
+    }),
+  });
+
+  if (!response.ok) {
+    const details = await response.text().catch(() => '');
+    throw new Error(`GovMap autocomplete returned ${response.status}: ${details}`);
+  }
+
+  return response.json();
+}
+
+/**
+ * Proxy GovMap entitiesByPoint with the same body shape the frontend uses
+ * (Web Mercator point + layerId strings).
+ */
+export async function govMapEntitiesByPointProxy(body: {
+  point: number[];
+  layers: Array<{ layerId: string }>;
+  tolerance: number;
+}): Promise<unknown> {
+  const response = await fetch('https://www.govmap.gov.il/api/layers-catalog/entitiesByPoint', {
+    method: 'POST',
+    headers: govMapBrowserLikeHeaders(),
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const details = await response.text().catch(() => '');
+    throw new Error(`GovMap entitiesByPoint returned ${response.status}: ${details}`);
+  }
+
+  return response.json();
+}
+
 /**
  * Geocode address using GovMap search API
  * GET https://ags.govmap.gov.il/govmap/api/search/find

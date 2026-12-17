@@ -10,9 +10,18 @@ import type { Feature, MultiPolygon, Polygon } from "geojson";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:10000";
 
-const GOVMAP_ORIGIN = "https://www.govmap.gov.il";
-const GOVMAP_AUTOCOMPLETE = `${GOVMAP_ORIGIN}/api/search-service/autocomplete`;
-const GOVMAP_ENTITIES_BY_POINT = `${GOVMAP_ORIGIN}/api/layers-catalog/entitiesByPoint`;
+/**
+ * Browser calls to govmap.gov.il are blocked (CloudFront 403 on OPTIONS) from
+ * foreign origins like Vercel. Always go through our proxy:
+ * - production on Vercel → same-origin `/api/govmap/*` serverless functions
+ * - local / other hosts → Express backend at VITE_API_URL
+ */
+function govmapProxyUrl(path: string): string {
+  if (typeof window !== "undefined" && window.location.hostname.endsWith("vercel.app")) {
+    return `/api/govmap/${path}`;
+  }
+  return `${BASE_URL}/api/govmap/${path}`;
+}
 
 /** Tolerance value copied from GovMap / tabanet client (`entitiesByPoint`). */
 const GOVMAP_ENTITIES_TOLERANCE = 1.9843789687579378;
@@ -137,24 +146,6 @@ export async function dataGovDatastoreSearch(
 }
 
 // --- GovMap browser client (tabanet-style) ---------------------------------
-
-function randomGovMapHeaderId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID().replace(/-/g, "");
-  }
-  return `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 18)}`.padEnd(32, "0").slice(0, 32);
-}
-
-function govMapJsonHeaders(): HeadersInit {
-  return {
-    accept: "application/json, text/plain, */*",
-    "content-type": "application/json",
-    Referer: `${GOVMAP_ORIGIN}/`,
-    Origin: GOVMAP_ORIGIN,
-    "x-trace-id": randomGovMapHeaderId(),
-    "x-user-id": randomGovMapHeaderId(),
-  };
-}
 
 export type GovMapAutocompleteHit = {
   id: string;
@@ -299,9 +290,9 @@ export async function govMapAutocomplete(
   signal?: AbortSignal,
   maxResults = 12,
 ): Promise<GovMapAutocompleteResponse> {
-  const res = await fetch(GOVMAP_AUTOCOMPLETE, {
+  const res = await fetch(govmapProxyUrl("autocomplete"), {
     method: "POST",
-    headers: govMapJsonHeaders(),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       searchText,
       language: "he",
@@ -346,9 +337,9 @@ export async function govMapEntitiesByPointWebMercator(
   signal?: AbortSignal,
   tolerance: number = GOVMAP_ENTITIES_TOLERANCE,
 ): Promise<GovMapLayer[]> {
-  const res = await fetch(GOVMAP_ENTITIES_BY_POINT, {
+  const res = await fetch(govmapProxyUrl("entities-by-point-raw"), {
     method: "POST",
-    headers: govMapJsonHeaders(),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       point: [wmX, wmY],
       layers: layerIds.map((id) => ({ layerId: id })),

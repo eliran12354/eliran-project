@@ -1,0 +1,15 @@
+backend
+node_modules
+dist
+.git
+.claude
+.cursor
+.idea
+temp_masterplans
+התחדשות עירונית-officiallydeclaredprojects(2)
+מחיר למשתכן
+מלאי תכנוני למגורים
+תוכניות מתאר התחדשות עירונית-masterplans(1)
+*.dump
+*.sql
+GOOGLE_MAPS_PLAN.md

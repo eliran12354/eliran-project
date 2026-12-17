@@ -4,7 +4,9 @@ import {
   getEntitiesByPoint,
   getRealEstateDealsByPoint,
   getMultipleLayersByPoint,
-  geocodeAddress
+  geocodeAddress,
+  govMapAutocomplete,
+  govMapEntitiesByPointProxy,
 } from '../services/govmapService.js';
 
 /**
@@ -175,6 +177,68 @@ export async function getLayersByPointController(req: Request, res: Response) {
       error: 'Failed to fetch layers from GovMap',
       message: error.message || 'Unknown error',
       details: process.env.NODE_ENV === 'development' ? error.stack : undefined,
+    });
+  }
+}
+
+/**
+ * Proxy GovMap autocomplete
+ * POST /api/govmap/autocomplete
+ * Body: { searchText: string, maxResults?: number }
+ */
+export async function autocompleteController(req: Request, res: Response) {
+  try {
+    const { searchText, maxResults } = req.body ?? {};
+    if (!searchText || typeof searchText !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid parameters',
+        message: 'searchText is required',
+      });
+    }
+
+    const data = await govMapAutocomplete(
+      searchText,
+      typeof maxResults === 'number' ? maxResults : 12
+    );
+    res.json(data);
+  } catch (error: any) {
+    console.error('Error in autocomplete:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to autocomplete via GovMap',
+      message: error.message || 'Unknown error',
+    });
+  }
+}
+
+/**
+ * Proxy GovMap entitiesByPoint (frontend Web Mercator body shape)
+ * POST /api/govmap/entities-by-point-raw
+ */
+export async function entitiesByPointRawController(req: Request, res: Response) {
+  try {
+    const { point, layers, tolerance } = req.body ?? {};
+    if (!Array.isArray(point) || point.length < 2 || !Array.isArray(layers)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid parameters',
+        message: 'point [x,y] and layers are required',
+      });
+    }
+
+    const data = await govMapEntitiesByPointProxy({
+      point,
+      layers,
+      tolerance: typeof tolerance === 'number' ? tolerance : 1.9843789687579378,
+    });
+    res.json(data);
+  } catch (error: any) {
+    console.error('Error in entitiesByPointRaw:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch entities from GovMap',
+      message: error.message || 'Unknown error',
     });
   }
 }
