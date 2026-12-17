@@ -12,6 +12,10 @@ export function ProtectedRoute({
   children, 
   requireAdmin = false 
 }: ProtectedRouteProps) {
+  // TEMP: disable login / admin gate — restore by removing this early return
+  return <>{children}</>;
+
+  /* TEMP: original protected-route logic (disabled)
   const { user, isAdmin, loading } = useAuth();
 
   if (loading) {
@@ -45,4 +49,5 @@ export function ProtectedRoute({
 
   // Allow access even if not logged in (as per requirements)
   return <>{children}</>;
+  */
 }

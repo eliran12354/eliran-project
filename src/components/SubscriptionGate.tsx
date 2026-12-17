@@ -23,6 +23,11 @@ const SUBTLE_NOISE_BG = `url("data:image/svg+xml,%3Csvg width='60' height='60' v
  * Everyone else sees the content blurred behind a branded paywall panel.
  */
 export function SubscriptionGate({ children }: { children: ReactNode }) {
+  // TEMP: disable subscription / login / admin gate — restore by removing this early return
+  // and uncommenting the original gate logic below.
+  return <>{children}</>;
+
+  /* TEMP: original gate logic (disabled)
   const { user, isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [gate, setGate] = useState<GateState>("checking");
@@ -65,7 +70,6 @@ export function SubscriptionGate({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative min-h-[640px]">
-      {/* Censored preview, fading out toward the paywall so the cut feels deliberate */}
       <div
         className="blur-[2.5px] select-none pointer-events-none"
         style={{
@@ -162,4 +166,5 @@ export function SubscriptionGate({ children }: { children: ReactNode }) {
       <LoginDialog open={loginDialogOpen} onOpenChange={setLoginDialogOpen} />
     </div>
   );
+  */
 }
